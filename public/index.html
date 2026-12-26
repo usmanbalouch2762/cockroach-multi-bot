@@ -1,0 +1,28 @@
+<!doctype html><html lang="ur"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cockroach Bot Pairing</title>
+<style>body{font-family:system-ui;background:#fdf3e7;color:#2b2118;display:flex;justify-content:center;padding:24px}
+.card{background:#fff8f0;border-radius:24px;padding:28px;max-width:420px;width:100%;box-shadow:8px 8px 24px #e8d5bd,-8px -8px 24px #fff}
+h1{font-size:24px}input{width:100%;padding:14px;border-radius:14px;border:2px solid #e8d5bd;font-size:18px;box-sizing:border-box}
+button{width:100%;padding:15px;margin-top:14px;border:0;border-radius:14px;background:#e63946;color:#fff;font-size:18px;font-weight:700}
+#code{font-size:38px;font-weight:800;letter-spacing:3px;text-align:center;margin:18px 0}
+#msg{white-space:pre-wrap;margin-top:12px}small{color:#7a6a58}</style></head><body>
+<div class="card"><h1>🪳 Cockroach Bot Pairing</h1>
+<p>Apna WhatsApp number country code ke sath likho:</p>
+<input id="num" inputmode="numeric" placeholder="923001234567">
+<button id="btn">Pairing Code Lo</button><div id="code"></div><div id="msg"></div>
+<small>WhatsApp → Settings → Linked Devices → Link a Device → "Link with phone number instead" → code likho. Code 3 minute mein expire ho jata hai, kisi ko mat bhejo.</small></div>
+<script>
+const $=id=>document.getElementById(id);let timer;
+$('btn').onclick=async()=>{$('btn').disabled=true;$('msg').textContent='Code ban raha hai...';$('code').textContent='';
+try{const r=await fetch('/api/pair',{method:'POST',headers:{'Content-Type':'application/json'},
+body:JSON.stringify({number:$('num').value})});const d=await r.json();
+if(d.error)throw new Error(d.error);
+if(d.status==='connected'){$('msg').textContent='✅ Ye number pehle se linked hai.';$('btn').disabled=false;return;}
+$('code').textContent=(d.code||'').replace(/(.{4})(.+)/,'$1-$2');
+$('msg').textContent='Ab WhatsApp mein ye code likho. Link honay ka wait...';
+clearInterval(timer);timer=setInterval(async()=>{const s=await(await fetch('/api/status?id='+d.requestId)).json();
+if(s.status==='ready'){$('msg').textContent='✅ Bot link ho gaya! WhatsApp mein .menu bhejo.';clearInterval(timer);$('btn').disabled=false;}
+if(s.status==='timeout'){$('msg').textContent='⏰ Code expire ho gaya, dobara try karo.';clearInterval(timer);$('btn').disabled=false;}},3000);
+}catch(e){$('msg').textContent='❌ '+e.message;$('btn').disabled=false;}};
+</script></body></html>
